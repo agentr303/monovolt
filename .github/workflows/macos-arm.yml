@@ -1,0 +1,108 @@
+# MonoVolt for macOS on Apple silicon (aarch64-apple-darwin): builds the VST3 and CLAP bundles
+# of crates/monovolt on a native arm64 runner, signs them ad hoc (no Developer ID, no
+# notarization), and uploads them as a workflow artifact. With a tag (the `tag` input of a run
+# by hand, or a pushed `monovolt-v*` tag) it also creates or updates that tag's GitHub release
+# and attaches the zips. The tag prefix is not `v*`, so release.yml (OpenRB-338's) is not run.
+name: macos-arm
+
+on:
+  push:
+    tags: ["monovolt-v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create or update (e.g. monovolt-v0.1.0); empty: build only"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: build (aarch64-apple-darwin)
+    runs-on: macos-15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: monovolt-aarch64-apple-darwin
+      - id: version
+        run: |
+          v=$(cargo pkgid -p monovolt | sed 's/.*[#@]//')
+          echo "version=$v" | tee -a "$GITHUB_OUTPUT"
+      - name: Test
+        run: cargo test -p monovolt
+      - name: Bundle
+        run: cargo xtask bundle monovolt --release
+      - name: Sign ad hoc and zip
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir -p dist
+          cd target/bundled
+          for b in MonoVolt.vst3 MonoVolt.clap; do
+            codesign --force --deep --sign - "$b"
+            codesign --verify --deep --strict "$b"
+            ditto -c -k --keepParent "$b" "../../dist/${b%.*}-$VERSION-macos-arm64-${b##*.}.zip"
+          done
+          cd ../../dist
+          shasum -a 256 *.zip | tee SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: monovolt-macos-arm64
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: release
+    needs: build
+    if: github.ref_type == 'tag' || inputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release-${{ inputs.tag || github.ref_name }}
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag || github.ref_name }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: monovolt-macos-arm64
+          path: release-in
+      - name: Create or update the release
+        run: |
+          cat > notes.md <<EOF
+          MonoVolt $VERSION, a monophonic acid bass synth (VST3 and CLAP).
+
+          ## macOS (Apple silicon)
+
+          - \`MonoVolt-$VERSION-macos-arm64-vst3.zip\`: unzip into \`~/Library/Audio/Plug-Ins/VST3/\`
+          - \`MonoVolt-$VERSION-macos-arm64-clap.zip\`: unzip into \`~/Library/Audio/Plug-Ins/CLAP/\`
+
+          The bundles are signed ad hoc only, not notarized: after unzipping, run
+          \`xattr -dr com.apple.quarantine <bundle>\` if macOS refuses to load them.
+
+          Built from $GITHUB_SHA.
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-in/* --clobber
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "MonoVolt $VERSION" \
+              --notes-file notes.md release-in/*
+          fi
