@@ -2655,6 +2655,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "monovolt"
+version = "0.1.0"
+dependencies = [
+ "egui",
+ "nice-plug",
+ "nice-plug-egui",
+ "orb-engine",
+]
+
+[[package]]
 name = "moxcms"
 version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
