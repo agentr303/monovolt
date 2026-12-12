@@ -89,6 +89,8 @@ jobs:
           cat > notes.md <<EOF
           MonoVolt $VERSION, a monophonic acid bass synth (VST3 and CLAP).
 
+          ![The MonoVolt panel](https://raw.githubusercontent.com/$GH_REPO/$GITHUB_SHA/docs/img/monovolt.png)
+
           ## macOS (Apple silicon)
 
           - \`MonoVolt-$VERSION-macos-arm64-vst3.zip\`: unzip into \`~/Library/Audio/Plug-Ins/VST3/\`

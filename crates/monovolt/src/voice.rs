@@ -166,7 +166,10 @@ mod tests {
                 s.note_on(36, 90);
                 let on = render(&mut s, 22050);
                 let p = peak(&on);
-                assert!(p > 0.05 && p < 2.0, "peak {p} vintage {vintage} square {square}");
+                assert!(
+                    p > 0.05 && p < 2.0,
+                    "peak {p} vintage {vintage} square {square}"
+                );
                 assert!(on.iter().all(|v| v.is_finite()));
                 s.note_off(36);
                 let off = render(&mut s, 44100);

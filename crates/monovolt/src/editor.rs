@@ -1,4 +1,4 @@
-﻿//! The knob panel: the nine parameters as knobs and switches, drawn with egui in the host's window.
+//! The knob panel: the nine parameters as knobs and switches, drawn with egui in the host's window.
 //!
 //! A knob turns by a vertical drag (Shift for fine steps) or the mouse wheel; a double-click puts
 //! it back to its default. Every change goes through the host as one gesture, so the host records
@@ -66,76 +66,94 @@ impl NiceEguiApp for Panel {
         let Some(gui) = &self.gui else {
             return;
         };
-        let setter = gui.param_setter();
-        let p = &*self.params;
-        let full = ui.max_rect();
-        let painter = ui.painter().clone();
-        painter.rect_filled(full, 0.0, BG);
-
-        // the title bar
-        painter.text(
-            pos2(full.left() + 18.0, full.top() + 20.0),
-            Align2::LEFT_CENTER,
-            "MONOVOLT",
-            FontId::proportional(17.0),
-            ACCENT,
-        );
-        painter.text(
-            pos2(full.left() + 118.0, full.top() + 21.0),
-            Align2::LEFT_CENTER,
-            "mono bass synth",
-            FontId::proportional(11.0),
-            LABEL,
-        );
-
-        // the plate under the controls
-        let plate = Rect::from_min_max(
-            pos2(full.left() + 10.0, full.top() + 40.0),
-            pos2(full.right() - 10.0, full.bottom() - 10.0),
-        );
-        painter.rect_filled(plate, 8.0, PLATE);
-
-        let row_top = plate.top() + 10.0;
-        let mut x = plate.left() + 6.0;
-        let step = 72.0;
-        let put = |ui: &mut egui::Ui, x: &mut f32, f: &dyn Fn(&mut egui::Ui, Rect)| {
-            let r = Rect::from_min_size(pos2(*x, row_top), vec2(step, plate.height() - 20.0));
-            f(ui, r);
-            *x += step;
-        };
-        put(ui, &mut x, &|ui, r| knob(ui, r, &setter, &p.tune, "TUNE", true));
-        put(ui, &mut x, &|ui, r| knob(ui, r, &setter, &p.cutoff, "CUTOFF", false));
-        put(ui, &mut x, &|ui, r| knob(ui, r, &setter, &p.resonance, "RESONANCE", false));
-        put(ui, &mut x, &|ui, r| knob(ui, r, &setter, &p.env_mod, "ENV MOD", false));
-        put(ui, &mut x, &|ui, r| knob(ui, r, &setter, &p.decay, "DECAY", false));
-        put(ui, &mut x, &|ui, r| knob(ui, r, &setter, &p.accent, "ACCENT", false));
-
-        // the two switches, stacked
-        let sw = Rect::from_min_size(pos2(x + 8.0, row_top + 2.0), vec2(120.0, plate.height() - 24.0));
-        let half = sw.height() / 2.0;
-        switch(
-            ui,
-            Rect::from_min_size(sw.min, vec2(sw.width(), half)),
-            &setter,
-            &p.waveform,
-            "WAVEFORM",
-            [("SAW", Waveform::Saw), ("SQUARE", Waveform::Square)],
-        );
-        switch(
-            ui,
-            Rect::from_min_size(pos2(sw.left(), sw.top() + half), vec2(sw.width(), half)),
-            &setter,
-            &p.model,
-            "MODEL",
-            [("MODERN", Model::Modern), ("VINTAGE", Model::Vintage)],
-        );
-
-        let vol = Rect::from_min_size(
-            pos2(plate.right() - step - 10.0, row_top),
-            vec2(step, plate.height() - 20.0),
-        );
-        knob(ui, vol, &setter, &p.volume, "VOLUME", false);
+        draw(ui, &gui.param_setter(), &self.params);
     }
+}
+
+/// The whole panel in `ui`'s rectangle (the editor's, and `examples/preview.rs`'s for screenshots).
+pub fn draw(ui: &mut egui::Ui, setter: &ParamSetter, p: &MonoVoltParams) {
+    let full = ui.max_rect();
+    let painter = ui.painter().clone();
+    painter.rect_filled(full, 0.0, BG);
+
+    // the title bar
+    painter.text(
+        pos2(full.left() + 18.0, full.top() + 20.0),
+        Align2::LEFT_CENTER,
+        "MONOVOLT",
+        FontId::proportional(17.0),
+        ACCENT,
+    );
+    painter.text(
+        pos2(full.left() + 118.0, full.top() + 21.0),
+        Align2::LEFT_CENTER,
+        "mono bass synth",
+        FontId::proportional(11.0),
+        LABEL,
+    );
+
+    // the plate under the controls
+    let plate = Rect::from_min_max(
+        pos2(full.left() + 10.0, full.top() + 40.0),
+        pos2(full.right() - 10.0, full.bottom() - 10.0),
+    );
+    painter.rect_filled(plate, 8.0, PLATE);
+
+    let row_top = plate.top() + 10.0;
+    let mut x = plate.left() + 6.0;
+    let step = 72.0;
+    let put = |ui: &mut egui::Ui, x: &mut f32, f: &dyn Fn(&mut egui::Ui, Rect)| {
+        let r = Rect::from_min_size(pos2(*x, row_top), vec2(step, plate.height() - 20.0));
+        f(ui, r);
+        *x += step;
+    };
+    put(ui, &mut x, &|ui, r| {
+        knob(ui, r, setter, &p.tune, "TUNE", true)
+    });
+    put(ui, &mut x, &|ui, r| {
+        knob(ui, r, setter, &p.cutoff, "CUTOFF", false)
+    });
+    put(ui, &mut x, &|ui, r| {
+        knob(ui, r, setter, &p.resonance, "RESONANCE", false)
+    });
+    put(ui, &mut x, &|ui, r| {
+        knob(ui, r, setter, &p.env_mod, "ENV MOD", false)
+    });
+    put(ui, &mut x, &|ui, r| {
+        knob(ui, r, setter, &p.decay, "DECAY", false)
+    });
+    put(ui, &mut x, &|ui, r| {
+        knob(ui, r, setter, &p.accent, "ACCENT", false)
+    });
+
+    // the two switches, stacked
+    let sw = Rect::from_min_size(
+        pos2(x + 8.0, row_top + 2.0),
+        vec2(120.0, plate.height() - 24.0),
+    );
+    let half = sw.height() / 2.0;
+    switch(
+        ui,
+        Rect::from_min_size(sw.min, vec2(sw.width(), half)),
+        setter,
+        &p.waveform,
+        "WAVEFORM",
+        [("SAW", Waveform::Saw), ("SQUARE", Waveform::Square)],
+    );
+    switch(
+        ui,
+        Rect::from_min_size(pos2(sw.left(), sw.top() + half), vec2(sw.width(), half)),
+        setter,
+        &p.model,
+        "MODEL",
+        [("MODERN", Model::Modern), ("VINTAGE", Model::Vintage)],
+    );
+
+    let vol = Rect::from_min_size(
+        pos2(plate.right() - step - 10.0, row_top),
+        vec2(step, plate.height() - 20.0),
+    );
+    knob(ui, vol, setter, &p.volume, "VOLUME", false);
 }
 
 /// A point on a circle at `angle` (radians, clockwise from 3 o'clock on screen).
@@ -174,7 +192,9 @@ fn knob<P: Param>(
     } else if resp.dragged() {
         let fine = ui.input(|i| i.modifiers.shift);
         let per_px = if fine { 0.0008 } else { 0.005 };
-        let mut v: f32 = ui.data(|d| d.get_temp(id)).unwrap_or(p.unmodulated_normalized_value());
+        let mut v: f32 = ui
+            .data(|d| d.get_temp(id))
+            .unwrap_or(p.unmodulated_normalized_value());
         v = (v - resp.drag_delta().y * per_px).clamp(0.0, 1.0);
         ui.data_mut(|d| d.insert_temp(id, v));
         setter.set_parameter_normalized(p, v);
@@ -236,7 +256,10 @@ fn knob<P: Param>(
         (START, START + SWEEP * v)
     };
     if (to - from).abs() > 0.01 {
-        painter.add(Shape::line(arc(c, radius + 5.0, from, to), Stroke::new(3.5, ACCENT)));
+        painter.add(Shape::line(
+            arc(c, radius + 5.0, from, to),
+            Stroke::new(3.5, ACCENT),
+        ));
     }
     painter.circle_filled(c, radius, BODY);
     if resp.hovered() || resp.dragged() {
@@ -295,7 +318,11 @@ fn switch<T: Enum + PartialEq + Copy + Send + Sync + 'static>(
             Align2::CENTER_CENTER,
             label,
             FontId::proportional(11.0),
-            if on { Color32::from_rgb(0x1A, 0x10, 0x05) } else { VALUE },
+            if on {
+                Color32::from_rgb(0x1A, 0x10, 0x05)
+            } else {
+                VALUE
+            },
         );
     }
 }

@@ -266,7 +266,10 @@ impl Plugin for MonoVolt {
                 r.reset();
             }
         }
-        self.params.volume.smoothed.reset(self.params.volume.value());
+        self.params
+            .volume
+            .smoothed
+            .reset(self.params.volume.value());
     }
 
     fn process(

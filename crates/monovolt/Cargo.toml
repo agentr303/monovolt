@@ -21,3 +21,9 @@ nice-plug = { version = "0.4.2", default-features = false, features = ["vst3", "
 nice-plug-egui = { version = "0.6.0", default-features = false, features = ["wgpu"] }
 # its fonts are a feature since 0.37: without them every letter is a box
 egui = { version = "0.37.0", features = ["default_fonts"] }
+
+[dev-dependencies]
+# examples/preview.rs: the panel in a window of its own, for screenshots (the versions orb-plugin's
+# editor_preview uses).
+eframe = "0.37.0"
+image = { version = "0.25", default-features = false, features = ["png"] }

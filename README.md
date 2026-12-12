@@ -2,6 +2,8 @@
 
 A monophonic acid bass synth as a VST3 and CLAP instrument plugin.
 
+![The MonoVolt panel](docs/img/monovolt.png)
+
 MonoVolt is a fork of [OpenRB-338](https://github.com/pingw33n/OpenRB-338) that ships only its
 bass voice: no pattern sequencer, no drum machines, no effects, no mixer. The plugin is
 `crates/monovolt`; the voice is `crates/orb-engine/src/tb303.rs`, unchanged. The rest of the
@@ -49,7 +51,17 @@ cargo test -p monovolt
 cargo xtask bundle monovolt --release
 ```
 
-The bundles land in `target/bundled/` (`MonoVolt.vst3`, `MonoVolt.clap`).
+The bundles land in `target/bundled/` (`MonoVolt.vst3`, `MonoVolt.clap`). On Windows,
+`scripts/package-monovolt-installer.sh` builds `dist/x86_64-pc-windows-msvc/MonoVolt-<version>-x64-setup.exe`,
+an installer of both into the common plugin folders (it needs NSIS).
+
+The panel without a host, and the screenshot above:
+
+```sh
+cargo run --release -p monovolt --example preview -- --zoom 2 --set cutoff=0.42 \
+  --set resonance=0.78 --set env_mod=0.55 --set decay=0.6 --set accent=0.7 \
+  --set waveform=square --screenshot docs/img/monovolt.png
+```
 
 ## License
 

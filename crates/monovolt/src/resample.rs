@@ -132,7 +132,13 @@ impl Resampler {
                 &t[p * n..(p + 1) * n]
             }
             None => {
-                weights(self.den, self.half, self.cutoff, self.rem, &mut self.scratch);
+                weights(
+                    self.den,
+                    self.half,
+                    self.cutoff,
+                    self.rem,
+                    &mut self.scratch,
+                );
                 &self.scratch
             }
         };
